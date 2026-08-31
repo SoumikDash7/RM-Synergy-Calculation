@@ -93,3 +93,60 @@ def test_export_bayesian_separate_sheets_collision(tmp_path):
     assert sheets[0] != sheets[1]
     for s in sheets:
         assert len(s) <= 31
+
+def test_export_synergy_beta_input_with_pvalue(tmp_path):
+    import pandas as pd
+    from src.excel_export import export_synergy_beta_input
+
+    var_a = "YTCTV"
+    var_b = "DigDisplay"
+    model_name = f"{var_a}_{var_b}"
+    pairs = [(var_a, var_b)]
+
+    df = pd.DataFrame({
+        "Week": ["2026-W01", "2026-W02"],
+        var_a: [10.0, 20.0],
+        var_b: [5.0, 15.0],
+        model_name: [50.0, 300.0]
+    })
+
+    bayesian_results = {
+        model_name: {
+            "status": "SUCCESS",
+            "parameters": {
+                f"b_{var_a}": {"Estimate": 0.131},
+                f"b_{var_b}": {"Estimate": 0.597},
+                f"b_{model_name}": {"Estimate": -3.163},
+            }
+        }
+    }
+
+    ols_results = {
+        model_name: {
+            "status": "SUCCESS",
+            "p_values": {
+                "const": 0.001,
+                var_a: 0.05,
+                var_b: 0.02,
+                model_name: 0.0042
+            }
+        }
+    }
+
+    file_path, failed = export_synergy_beta_input(
+        bayesian_results=bayesian_results,
+        pairs=pairs,
+        processed_df=df,
+        vintage_col="Week",
+        output_dir=str(tmp_path),
+        ols_results=ols_results
+    )
+
+    assert os.path.exists(file_path)
+    assert len(failed) == 0
+
+    exported_df = pd.read_excel(file_path)
+    assert "Indep.P.Value" in exported_df.columns
+    assert exported_df.loc[0, "Indep.P.Value"] == 0.0042
+    assert exported_df.loc[0, "Variable AB"] == model_name
+

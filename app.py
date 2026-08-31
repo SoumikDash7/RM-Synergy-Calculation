@@ -613,7 +613,8 @@ if st.session_state.raw_df is not None:
                                 bayesian_results=st.session_state.bayesian_results,
                                 pairs=st.session_state.pairs,
                                 processed_df=st.session_state.processed_df,
-                                vintage_col=selected_vintage_col
+                                vintage_col=selected_vintage_col,
+                                ols_results=st.session_state.ols_results,
                             )
                             st.session_state.vintage_col = selected_vintage_col
                             st.session_state.synergy_failed_models = synergy_failed

@@ -342,7 +342,7 @@ def export_run_configuration(config_dict, output_dir="outputs"):
     return path
 
 
-def export_synergy_beta_input(bayesian_results, pairs, processed_df, vintage_col, output_dir="outputs"):
+def export_synergy_beta_input(bayesian_results, pairs, processed_df, vintage_col, output_dir="outputs", ols_results=None):
     """
     Exports the Synergy Beta Input staging table.
     File: 09_Synergy_Beta_Input.xlsx
@@ -356,6 +356,7 @@ def export_synergy_beta_input(bayesian_results, pairs, processed_df, vintage_col
       - A Input               (SUM of var_a column across all rows)
       - B Input               (SUM of var_b column across all rows)
       - A*B Input             (SUM of var_axb column across all rows — NOT SUM(A)*SUM(B))
+      - Indep.P.Value         (OLS p-value for the AxB interaction variable)
 
     Parameters
     ----------
@@ -370,6 +371,8 @@ def export_synergy_beta_input(bayesian_results, pairs, processed_df, vintage_col
         Used for validation only — aggregation is always a full-column SUM.
     output_dir : str
         Output directory (default: "outputs").
+    ols_results : dict or None
+        Output of run_all_ols_models(). Used to extract the interaction variable's OLS p-value.
 
     Returns
     -------
@@ -398,6 +401,7 @@ def export_synergy_beta_input(bayesian_results, pairs, processed_df, vintage_col
         "A Input",
         "B Input",
         "A*B Input",
+        "Indep.P.Value",
     ]
 
     output_rows = []
@@ -451,6 +455,15 @@ def export_synergy_beta_input(bayesian_results, pairs, processed_df, vintage_col
         b_input   = float(b_col_numeric.sum())
         axb_input = float(axb_col_numeric.sum())
 
+        # ── 6. Extract OLS Interaction (AxB) P-Value ──────────────────────────
+        indep_p_val = np.nan
+        if ols_results and isinstance(ols_results, dict):
+            ols_res = ols_results.get(model_name)
+            if ols_res and ols_res.get("status") == "SUCCESS":
+                p_values = ols_res.get("p_values", {})
+                if model_name in p_values:
+                    indep_p_val = float(p_values[model_name])
+
         output_rows.append({
             "Variable A":       var_a,
             "Variable B":       var_b,
@@ -461,6 +474,7 @@ def export_synergy_beta_input(bayesian_results, pairs, processed_df, vintage_col
             "A Input":          a_input,
             "B Input":          b_input,
             "A*B Input":        axb_input,
+            "Indep.P.Value":    indep_p_val,
         })
 
     # ── Build DataFrame ────────────────────────────────────────────────────────
