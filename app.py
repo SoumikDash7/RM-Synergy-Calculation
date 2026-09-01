@@ -579,74 +579,35 @@ if st.session_state.raw_df is not None:
             
             st.markdown(f"**Bayesian Run Results**: Successes: `{n_bay_success}` | Failures: `{n_bay_failed}`")
             
-            # Export Bayesian files
+            vintage_col_to_use = st.session_state.vintage_col or "Week"
+            
+            # Export all Bayesian files automatically using the Section 2 vintage column
             file_05 = export_bayesian_separate_sheets(st.session_state.bayesian_results, st.session_state.pairs)
             file_06 = export_bayesian_axb_summary(st.session_state.bayesian_results, st.session_state.pairs)
+            file_09, synergy_failed = export_synergy_beta_input(
+                bayesian_results=st.session_state.bayesian_results,
+                pairs=st.session_state.pairs,
+                processed_df=st.session_state.processed_df,
+                vintage_col=vintage_col_to_use,
+                ols_results=st.session_state.ols_results,
+            )
             
-            # Download buttons
-            col1, col2 = st.columns(2)
+            if synergy_failed:
+                with st.expander(
+                    f"⚠️ {len(synergy_failed)} model(s) skipped in Synergy Input file due to missing parameters",
+                    expanded=False
+                ):
+                    for fail_msg in synergy_failed:
+                        st.warning(fail_msg)
+            
+            # Download buttons for all 3 Bayesian files
+            col1, col2, col3 = st.columns(3)
             with open(file_05, "rb") as f:
                 col1.download_button("📥 Separate Bayesian Sheets (05_Bayesian_Separate_Sheets.xlsx)", f, "05_Bayesian_Separate_Sheets.xlsx")
             with open(file_06, "rb") as f:
                 col2.download_button("📥 Summary of Bayesian Models (06_Bayesian_AXB_Summary.xlsx)", f, "06_Bayesian_AXB_Summary.xlsx")
-
-            # ── SYNERGY BETA INPUT ──────────────────────────────────────────────
-            st.markdown("""
-<div class="section-header" style="margin-top:2rem;">SYNERGY BETA INPUT — Generate Staging Table</div>
-""", unsafe_allow_html=True)
-
-            vintage_col_to_use = st.session_state.vintage_col or "Week"
-            st.info(f"ℹ️ Configured Vintage Dimension Column: **`{vintage_col_to_use}`** (selected in Section 2)")
-
-            if st.button("Generate Synergy Beta Input File (09_Synergy_Beta_Input.xlsx)"):
-                # Validate vintage column exists in processed_df
-                if vintage_col_to_use not in st.session_state.processed_df.columns:
-                    st.error(
-                        f"❌ ERROR: Vintage column '{vintage_col_to_use}' does not exist in the "
-                        f"processed dataframe. Please select a valid column in Section 2."
-                    )
-                else:
-                    with st.spinner("Building Synergy Beta Input table..."):
-                        try:
-                            file_09, synergy_failed = export_synergy_beta_input(
-                                bayesian_results=st.session_state.bayesian_results,
-                                pairs=st.session_state.pairs,
-                                processed_df=st.session_state.processed_df,
-                                vintage_col=vintage_col_to_use,
-                                ols_results=st.session_state.ols_results,
-                            )
-                            st.session_state.synergy_failed_models = synergy_failed
-                            st.session_state.step6_done = True
-                            st.success(f"✅ Synergy Beta Input file generated successfully!")
-                        except ValueError as ve:
-                            st.error(f"❌ Configuration error: {ve}")
-                        except Exception as ex:
-                            st.error(f"❌ Unexpected error generating Synergy file: {ex}")
-
-            if st.session_state.step6_done:
-                # Show failed model warnings if any
-                if st.session_state.synergy_failed_models:
-                    with st.expander(
-                        f"⚠️ {len(st.session_state.synergy_failed_models)} model(s) skipped due to missing Bayesian parameters",
-                        expanded=False
-                    ):
-                        for fail_msg in st.session_state.synergy_failed_models:
-                            st.warning(fail_msg)
-
-                synergy_path = os.path.join("outputs", "09_Synergy_Beta_Input.xlsx")
-                if os.path.exists(synergy_path):
-                    with open(synergy_path, "rb") as f:
-                        st.download_button(
-                            label="📥 Download Synergy Beta Input (09_Synergy_Beta_Input.xlsx)",
-                            data=f,
-                            file_name="09_Synergy_Beta_Input.xlsx",
-                            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                        )
-                    st.info(
-                        f"Vintage column used for validation: `{st.session_state.vintage_col}` | "
-                        f"Rows in Synergy file: "
-                        f"`{sum(1 for r in st.session_state.bayesian_results.values() if r.get('status') == 'SUCCESS') - len(st.session_state.synergy_failed_models)}`"
-                    )
+            with open(file_09, "rb") as f:
+                col3.download_button("📥 Download Synergy Beta Input (09_Synergy_Beta_Input.xlsx)", f, "09_Synergy_Beta_Input.xlsx")
                 
     # SECTION 6 — DOWNLOAD RESULTS & DASHBOARD
     st.markdown('<div class="section-header">SECTION 6 — DOWNLOAD RESULTS</div>', unsafe_allow_html=True)
