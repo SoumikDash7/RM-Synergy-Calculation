@@ -160,7 +160,7 @@ To accelerate Bayesian model execution across many pairs, use the **Parallel Mod
 | `06_Bayesian_AXB_Summary.xlsx` | Consolidated summary table of Bayesian posterior parameters for all pairs. |
 | `07_Model_Run_Log.xlsx` | Execution log tracking success/failure status and error messages across all models. |
 | `08_Run_Configuration.xlsx` | Metadata file archiving all selected hyperparameters, seed, and run settings for auditability. |
-| `09_Synergy_Beta_Input.xlsx` | Staging input format containing Bayesian betas, full-column input sums, and the OLS interaction p-value (`Indep.P.Value`) for downstream attribution modeling. |
+| `09_Synergy_Beta_Input.xlsx` | Staging input format containing Bayesian betas, full-column input sums, and the OLS interaction p-value (`Indep.P.Value of Var AxB`) for downstream attribution modeling. |
 
 ---
 

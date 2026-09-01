@@ -146,7 +146,7 @@ def test_export_synergy_beta_input_with_pvalue(tmp_path):
     assert len(failed) == 0
 
     exported_df = pd.read_excel(file_path)
-    assert "Indep.P.Value" in exported_df.columns
-    assert exported_df.loc[0, "Indep.P.Value"] == 0.0042
+    assert "Indep.P.Value of Var AxB" in exported_df.columns
+    assert exported_df.loc[0, "Indep.P.Value of Var AxB"] == 0.0042
     assert exported_df.loc[0, "Variable AB"] == model_name
 

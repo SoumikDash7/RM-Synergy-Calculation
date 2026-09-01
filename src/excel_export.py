@@ -401,7 +401,7 @@ def export_synergy_beta_input(bayesian_results, pairs, processed_df, vintage_col
         "A Input",
         "B Input",
         "A*B Input",
-        "Indep.P.Value",
+        "Indep.P.Value of Var AxB",
     ]
 
     output_rows = []
@@ -465,16 +465,16 @@ def export_synergy_beta_input(bayesian_results, pairs, processed_df, vintage_col
                     indep_p_val = float(p_values[model_name])
 
         output_rows.append({
-            "Variable A":       var_a,
-            "Variable B":       var_b,
-            "Variable AB":      model_name,
-            "Synergy A Beta":   synergy_a_beta,
-            "Synergy B Beta":   synergy_b_beta,
-            "Synergy A*B Beta": synergy_axb_beta,
-            "A Input":          a_input,
-            "B Input":          b_input,
-            "A*B Input":        axb_input,
-            "Indep.P.Value":    indep_p_val,
+            "Variable A":               var_a,
+            "Variable B":               var_b,
+            "Variable AB":              model_name,
+            "Synergy A Beta":           synergy_a_beta,
+            "Synergy B Beta":           synergy_b_beta,
+            "Synergy A*B Beta":         synergy_axb_beta,
+            "A Input":                  a_input,
+            "B Input":                  b_input,
+            "A*B Input":                axb_input,
+            "Indep.P.Value of Var AxB": indep_p_val,
         })
 
     # ── Build DataFrame ────────────────────────────────────────────────────────
