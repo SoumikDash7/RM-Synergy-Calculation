@@ -52,11 +52,12 @@ Where:
 
 ---
 
-### Section 2 — Variable Selection & Combinations
+### Section 2 — Variable Configuration
 
 1. **Dependent Variable ($Y$)**: Select your primary outcome metric (e.g., `Sales_KPI`).
-2. **Independent Variables ($X$)**: Select two or more media input variables (e.g., `Media_Channel_A`, `Media_Channel_B`, `Media_Channel_C`).
-3. The system automatically computes the total number of pairwise combinations ($nC2$):
+2. **Vintage / Period Dimension Column**: Select the column that identifies your time/vintage dimension (e.g., `Week` or `Date`).
+3. **Independent Variables ($X$)**: Select two or more media input variables (e.g., `Media_Channel_A`, `Media_Channel_B`, `Media_Channel_C`).
+4. The system automatically computes the total number of pairwise combinations ($nC2$):
    $$\text{Total Pairs} = \frac{n(n - 1)}{2}$$
 
 ---

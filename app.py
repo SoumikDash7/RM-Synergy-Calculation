@@ -216,30 +216,50 @@ if st.session_state.raw_df is not None:
     # SECTION 2 — VARIABLE CONFIGURATION
     st.markdown('<div class="section-header">SECTION 2 — VARIABLE CONFIGURATION</div>', unsafe_allow_html=True)
     
-    # Select dependent variable
+    # Detect numerical columns first so non-numeric columns like Week/ID are not defaulted as Y
+    numeric_cols = detect_numeric_variables(df)
     all_columns = list(df.columns)
+    
+    # Prefer numeric columns for Dependent Variable (Y), fallback to all columns if empty
+    dep_options = numeric_cols if numeric_cols else all_columns
+    
     dep_var_index = 0
-    if "Awareness" in all_columns:
-        dep_var_index = all_columns.index("Awareness")
+    if "Awareness" in dep_options:
+        dep_var_index = dep_options.index("Awareness")
         
-    dep_var = st.selectbox("Select Dependent Variable (Y)", all_columns, index=dep_var_index)
+    col_v1, col_v2 = st.columns(2)
+    with col_v1:
+        dep_var = st.selectbox("Select Dependent Variable (Y)", dep_options, index=dep_var_index)
+        
+    with col_v2:
+        default_vintage_idx = 0
+        for _i, _c in enumerate(all_columns):
+            if _c.lower() in ["week", "vintage", "vintage_period", "period", "wave", "date"]:
+                default_vintage_idx = _i
+                break
+                
+        selected_vintage_col = st.selectbox(
+            "Select Vintage / Period Column",
+            options=all_columns,
+            index=default_vintage_idx,
+            help="Column that identifies time/vintage period dimension for output validation and input sum aggregations."
+        )
+        st.session_state.vintage_col = selected_vintage_col
     
     # Validate dependent variable
     try:
         validate_dependent_variable(df, dep_var)
         st.session_state.dep_var = dep_var
-        st.info(f"Dependent variable validation passed: `{dep_var}` is ready for analysis.")
+        st.info(f"Dependent variable validation passed: `{dep_var}` is ready for analysis. Vintage dimension: `{selected_vintage_col}`.")
     except ValueError as val_err:
         st.error(str(val_err))
         st.stop()  # STOP pipeline execution
         
-    # Detect numerical columns (excluding dependent variable)
-    numeric_cols = detect_numeric_variables(df)
     candidate_ind_vars = [c for c in numeric_cols if c != dep_var]
     
     # Allow user to exclude columns
-    # Provide defaults to exclude like Week, Year, ID
-    default_excludes = [c for c in df.columns if c.lower() in ['week', 'year', 'id', 'date']]
+    # Provide defaults to exclude like Vintage column, Week, Year, ID, Date
+    default_excludes = [c for c in df.columns if c.lower() in ['week', 'year', 'id', 'date', 'vintage'] or c == selected_vintage_col]
     
     st.markdown("**Exclude Non-Model Columns:**")
     excluded_cols = st.multiselect(
@@ -575,36 +595,15 @@ if st.session_state.raw_df is not None:
 <div class="section-header" style="margin-top:2rem;">SYNERGY BETA INPUT — Generate Staging Table</div>
 """, unsafe_allow_html=True)
 
-            st.markdown(
-                "Select the column in your dataset that identifies the **vintage** dimension. "
-                "The application uses this to validate your data — input values are aggregated "
-                "across **all rows** (full vintage period)."
-            )
-
-            # Vintage column selector — user must explicitly choose; no column name assumed
-            all_proc_cols = list(st.session_state.processed_df.columns)
-
-            # Sensible default: pre-select if a 'vintage'-like column exists
-            default_vintage_idx = 0
-            for _i, _c in enumerate(all_proc_cols):
-                if _c.lower() in ["vintage", "vintage_period", "period", "wave"]:
-                    default_vintage_idx = _i
-                    break
-
-            selected_vintage_col = st.selectbox(
-                "Vintage Column",
-                options=all_proc_cols,
-                index=default_vintage_idx,
-                key="vintage_col_selector",
-                help="Select the column that identifies vintages/periods. Required for validation."
-            )
+            vintage_col_to_use = st.session_state.vintage_col or "Week"
+            st.info(f"ℹ️ Configured Vintage Dimension Column: **`{vintage_col_to_use}`** (selected in Section 2)")
 
             if st.button("Generate Synergy Beta Input File (09_Synergy_Beta_Input.xlsx)"):
                 # Validate vintage column exists in processed_df
-                if selected_vintage_col not in st.session_state.processed_df.columns:
+                if vintage_col_to_use not in st.session_state.processed_df.columns:
                     st.error(
-                        f"❌ ERROR: Vintage column '{selected_vintage_col}' does not exist in the "
-                        f"processed dataframe. Please select a valid column."
+                        f"❌ ERROR: Vintage column '{vintage_col_to_use}' does not exist in the "
+                        f"processed dataframe. Please select a valid column in Section 2."
                     )
                 else:
                     with st.spinner("Building Synergy Beta Input table..."):
@@ -613,10 +612,9 @@ if st.session_state.raw_df is not None:
                                 bayesian_results=st.session_state.bayesian_results,
                                 pairs=st.session_state.pairs,
                                 processed_df=st.session_state.processed_df,
-                                vintage_col=selected_vintage_col,
+                                vintage_col=vintage_col_to_use,
                                 ols_results=st.session_state.ols_results,
                             )
-                            st.session_state.vintage_col = selected_vintage_col
                             st.session_state.synergy_failed_models = synergy_failed
                             st.session_state.step6_done = True
                             st.success(f"✅ Synergy Beta Input file generated successfully!")
